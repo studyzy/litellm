@@ -57,6 +57,9 @@ interface AgentFamily {
 const TOOL_DESCRIPTIONS: Record<AIToolId, ParseKeys> = {
   "claude-desktop": "usage.agentCatalog.descriptions.claudeDesktop",
   "claude-code": "usage.agentCatalog.descriptions.claudeCode",
+  "codebuddy-code": "usage.agentCatalog.descriptions.codebuddyCode",
+  "codebuddy-ide": "usage.agentCatalog.descriptions.codebuddyIde",
+  workbuddy: "usage.agentCatalog.descriptions.workbuddy",
   cursor: "usage.agentCatalog.descriptions.cursor",
   copilot: "usage.agentCatalog.descriptions.copilot",
   codex: "usage.agentCatalog.descriptions.codex",
@@ -245,8 +248,11 @@ const contributingRows = (product: string, rows: readonly TagSummaryRow[]): read
   return bare ? [bare] : rows;
 };
 
-const agentFor = (product: string, rows: readonly TagSummaryRow[]): AgentRow => {
-  const family = familyFor(product);
+const agentFor = (
+  product: string,
+  rows: readonly TagSummaryRow[],
+  family: AgentFamily | null = familyFor(product),
+): AgentRow => {
   return {
     id: family?.id ?? `ua:${product.toLowerCase()}`,
     label: family?.label ?? product,
@@ -271,14 +277,20 @@ const mergeAgents = (a: AgentRow, b: AgentRow): AgentRow => ({
   tags: a.tags.length && b.tags.length ? [...a.tags, ...b.tags] : [],
 });
 
+const rawUserAgent = (tag: string): string => tag.trim().replace(USER_AGENT_PREFIX, "");
+
+/** A rollup stands for its versions, so split only when a version names a different family than the rollup does. */
 const agentsForProduct = (product: string, rows: readonly TagSummaryRow[]): AgentRow[] => {
-  if (product.toLowerCase() !== "claude-cli") return [agentFor(product, contributingRows(product, rows))];
   const bare = rows.find((row) => isBareTag(row, product));
   const versions = rows.filter((row) => !isBareTag(row, product));
-  const versionAgents = versions.map((row) => agentFor(row.tag.trim().replace(USER_AGENT_PREFIX, ""), [row]));
+  const productFamily = familyFor(product);
+  const versionFamilies = versions.map((row) => familyFor(rawUserAgent(row.tag)));
+  if (!versionFamilies.some((family) => family?.id !== productFamily?.id)) {
+    return [agentFor(product, contributingRows(product, rows))];
+  }
+  const versionAgents = versions.map((row, index) => agentFor(product, [row], versionFamilies[index] ?? productFamily));
   if (!bare) return versionAgents;
   const rollup = agentFor(product, [bare]);
-  if (!versions.length) return [rollup];
   const emptyTotals = { spend: 0, tokens: 0, requests: 0, users: 0 };
   const totals = versionAgents.reduce(
     (sum, agent) => ({

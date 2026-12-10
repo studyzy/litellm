@@ -1,5 +1,7 @@
 import claude from "../../../public/assets/logos/claude.svg";
+import codebuddy from "../../../public/assets/logos/codebuddy.svg";
 import cursor from "../../../public/assets/logos/cursor.svg";
+import workbuddy from "../../../public/assets/logos/workbuddy.svg";
 import copilot from "../../../public/assets/logos/github_copilot.svg";
 import codex from "../../../public/assets/logos/codex.svg";
 import opencode from "../../../public/assets/moyai/logos/opencode.svg";
@@ -19,6 +21,19 @@ export const AI_TOOLS = [
     logo: claude.src,
     match: /^(claude[-_ ]code|claude-user)\b|^claude-cli\/\S+\s+\((?:[^)]*,\s*)?cli\s*[,)]/i,
   },
+  {
+    id: "codebuddy-code",
+    label: "CodeBuddy CLI",
+    logo: codebuddy.src,
+    match: /^(?:cli\b.*codebuddy(?:[/_\s-]|$)|codebuddy(?:[/_\s-]|$).*\bcli\b)/i,
+  },
+  {
+    id: "codebuddy-ide",
+    label: "CodeBuddy IDE",
+    logo: codebuddy.src,
+    match: /^(?:codebuddy[-_ ]?ide\b|codebuddy(?:[/_\s-]|$))/i,
+  },
+  { id: "workbuddy", label: "WorkBuddy", logo: workbuddy.src, match: /^workbuddy\b|^cli\b.*workbuddy(?:[/_\s-]|$)/i },
   { id: "cursor", label: "Cursor", logo: cursor.src, match: /^cursor\b/i },
   {
     id: "copilot",

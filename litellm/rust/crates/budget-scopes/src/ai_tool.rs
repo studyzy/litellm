@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use regex::{Regex, RegexBuilder};
 
-const KNOWN: [(&str, &str); 8] = [
+const KNOWN: [(&str, &str); 11] = [
     (
         "claude-desktop",
         r"^claude[-_ ]desktop\b|^claude-cli/\S+\s+\((?:[^)]*,\s*)?claude-desktop(?:-3p)?\s*[,)]",
@@ -13,6 +13,15 @@ const KNOWN: [(&str, &str); 8] = [
         "claude-code",
         r"^(claude[-_ ]code|claude-user)\b|^claude-cli/\S+\s+\((?:[^)]*,\s*)?cli\s*[,)]",
     ),
+    (
+        "codebuddy-code",
+        r"^(?:cli\b.*codebuddy(?:[/_\s-]|$)|codebuddy(?:[/_\s-]|$).*\bcli\b)",
+    ),
+    (
+        "codebuddy-ide",
+        r"^(?:codebuddy[-_ ]?ide\b|codebuddy(?:[/_\s-]|$))",
+    ),
+    ("workbuddy", r"^workbuddy\b|^cli\b.*workbuddy(?:[/_\s-]|$)"),
     ("codex", r"^codex(?:[ _/-]|$)"),
     ("cursor", r"^cursor\b"),
     (
@@ -70,6 +79,27 @@ mod tests {
         "claude-cli/2.1.0 (claude-desktop-3p, x)",
         Some("claude-desktop")
     )]
+    #[case::codebuddy_code("CLI/2.189.0 CodeBuddy/2.189.0", Some("codebuddy-code"))]
+    #[case::codebuddy_code_reversed_tokens(
+        "CodeBuddy/2.185.0 CLI/2.185.0",
+        Some("codebuddy-code")
+    )]
+    #[case::codebuddy_ide(
+        "CodeBuddyIDE/5.0.0 CodeBuddy/2.188.1 Agent/CBC/0.2.0",
+        Some("codebuddy-ide")
+    )]
+    #[case::codebuddy_plain("CodeBuddy/2.185.0", Some("codebuddy-ide"))]
+    #[case::codex_exec_names_codebuddy(
+        "codex_exec/0.175.0 (Linux Unknown; x86_64) codebuddy/1.122.1 (codex_exec; 0.175.0)",
+        Some("codex")
+    )]
+    #[case::codex_tui_names_codebuddy(
+        "codex-tui/0.175.0 (Linux Unknown; x86_64) codebuddy/1.122.1 (codex-tui; 0.175.0)",
+        Some("codex")
+    )]
+    #[case::cli_without_codebuddy("CLI/2.0 SomethingElse/1.0", Some("user-agent:cli"))]
+    #[case::workbuddy("WorkBuddy/5.11.3 WorkBuddy/5.11.3 CLI/2.176.0", Some("workbuddy"))]
+    #[case::workbuddy_bare("WorkBuddy", Some("workbuddy"))]
     #[case::codex("codex_cli_rs/1.0", Some("codex"))]
     #[case::codex_is_a_whole_word("codexium/1.0", Some("user-agent:codexium"))]
     #[case::cursor("Cursor/1.0", Some("cursor"))]
